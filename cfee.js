@@ -10,7 +10,7 @@ document.head.insertAdjacentHTML("beforeend", "<style>"
 + "#cfwall .pr{margin:16px 0 4px;font-size:34px;font-weight:900;color:#c25e00}#cfwall .pr small{font-size:16px;font-weight:800}"
 + "#cfwall .bl{display:flex;justify-content:space-between;margin:14px 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.7);font-weight:800;font-size:14px;color:#5c3500}"
 + "#cfwall .bl.no b{color:#c0392b}"
-+ "#cfwall button{width:100%;height:54px;border:0;border-radius:99px;font:900 17px system-ui,sans-serif;color:#fff;background:linear-gradient(#f59a3b,#d9690a);box-shadow:0 10px 20px rgba(217,105,10,.35)}"
++ "#cfwall button{display:flex!important;align-items:center;justify-content:center;text-align:center!important;padding:0 16px!important;width:100%;height:54px;border:0;border-radius:99px;font:900 17px system-ui,sans-serif;color:#fff;background:linear-gradient(#f59a3b,#d9690a);box-shadow:0 10px 20px rgba(217,105,10,.35)}"
 + "#cfwall button.tp{background:linear-gradient(#3a58ee,#2440d6);box-shadow:0 10px 20px rgba(36,64,214,.3)}#cfwall button[disabled]{opacity:.6}"
 + ".cfb{display:flex;align-items:center;gap:12px;margin:12px 0;padding:14px;border-radius:20px;background:linear-gradient(135deg,#e6f9ee,#d6f3e3);border:1.5px solid #9fdcb8}.cfb i{font-style:normal;font-size:26px}.cfb b{display:block;font-size:15px;color:#0f6b3c}.cfb small{display:block;color:#2f8a5a;font-size:12.5px;margin-top:2px}"
 + ".cfl{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e3e8f8;border-radius:20px;padding:16px;margin-bottom:10px;cursor:pointer}.cfl b{flex:1;font-size:16px}.cfl span{color:#9aa3c4;font-size:20px}"
@@ -123,4 +123,3 @@ const mo = new MutationObserver(() => {
 });
 mo.observe(document.body, {childList: true, subtree: true});
 })();
-                          
