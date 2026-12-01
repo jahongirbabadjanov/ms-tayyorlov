@@ -15,10 +15,10 @@ document.head.insertAdjacentHTML("beforeend", "<style>"
 + ".cfb{display:flex;align-items:center;gap:12px;margin:12px 0;padding:14px;border-radius:20px;background:linear-gradient(135deg,#e6f9ee,#d6f3e3);border:1.5px solid #9fdcb8}.cfb i{font-style:normal;font-size:26px}.cfb b{display:block;font-size:15px;color:#0f6b3c}.cfb small{display:block;color:#2f8a5a;font-size:12.5px;margin-top:2px}"
 + ".cfl{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e3e8f8;border-radius:20px;padding:16px;margin-bottom:10px;cursor:pointer}.cfl b{flex:1;font-size:16px}.cfl span{color:#9aa3c4;font-size:20px}"
 + "</style>");
-let F = {fee: 0, balance: 0, free: false, credits: 0};
+let F = {fee: 0, balance: 0, free: false, credits: 0, loaded: false};
 const root = () => document.getElementById("v-create");
 async function refresh(){
-  try{ F = await call("/api/create/fee", {}); }catch(e){}
+  try{ F = Object.assign({loaded: true}, await call("/api/create/fee", {})); }catch(e){}
   draw();
 }
 function goProfile(){
@@ -34,7 +34,7 @@ async function pay(btn){
 }
 function draw(){
   const r = root(); if(!r) return;
-  const gate = !F.free && F.fee > 0 && F.credits < 1;
+  const gate = !F.loaded || (!F.free && F.fee > 0 && F.credits < 1);
   let w = document.getElementById("cfwall");
   r.classList.toggle("cfg", gate);
   const old = document.getElementById("cfb");
@@ -51,6 +51,11 @@ function draw(){
     return;
   }
   if(old) old.remove();
+  if(!F.loaded){
+    if(!w){ w = document.createElement("div"); w.id = "cfwall"; r.insertBefore(w, r.firstChild); }
+    if(w.dataset.k !== "load"){ w.dataset.k = "load"; w.innerHTML = '<div class="ic">💳</div><h3>Yuklanmoqda…</h3>'; }
+    return;
+  }
   const low = F.balance < F.fee;
   if(!w){ w = document.createElement("div"); w.id = "cfwall"; r.insertBefore(w, r.firstChild); }
   const key = F.fee + "|" + F.balance;
@@ -65,6 +70,13 @@ function draw(){
   if(t) t.onclick = goProfile;
 }
 let last = 0;
+setTimeout(refresh, 1500);
+let vis = false;
+new MutationObserver(() => {
+  const r = root(); const v = !!(r && r.offsetParent);
+  if(v && !vis){ draw(); last = Date.now(); refresh(); }
+  vis = v;
+}).observe(document.body, {attributes: true, subtree: true, attributeFilter: ["class", "style"]});
 setInterval(() => {
   const r = root(); if(!r || !r.offsetParent) return;
   if(Date.now() - last > 4000){ last = Date.now(); refresh(); } else draw();
@@ -123,3 +135,4 @@ const mo = new MutationObserver(() => {
 });
 mo.observe(document.body, {childList: true, subtree: true});
 })();
+      
