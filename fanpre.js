@@ -21,7 +21,11 @@
     };
     hide();
     new MutationObserver(hide).observe(document.body, {childList:true, subtree:true});
+    const DUR = {"Matematika":150,"Fizika":150,"Geografiya":150,"Tarix":90,"Kimyo":180,"Biologiya":180,"Ona tili va adabiyot":180};
     const s = document.getElementById("subject");
+    const setDur = () => { const d = document.getElementById("dur"); if(s && d && DUR[s.value]) d.value = DUR[s.value]; };
+    if(s){ s.addEventListener("change", setDur); }
     if(s && s.onchange) s.onchange();
+    setDur();
   }catch(e){}
 })();
