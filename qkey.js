@@ -77,7 +77,7 @@
       d.innerHTML = head("⚡ Tez kalit kiritish", 1) + '<p class="qkz-sub">Kalitni qaysi usulda kiritasiz?</p>'
         + '<button class="qkz-m rec" type="button" data-m="pdf"><span class="i">📄</span><div><b>PDFdan o\'qilsin</b><small>Javoblar PDF yuklang, o\'zi o\'qiydi</small></div><em>TAVSIYA</em></button>'
         + '<button class="qkz-m" type="button" data-m="txt"><span class="i">📋</span><div><b>Matnni yopishtirish</b><small>1-A 2-C 3-B yoki abcd… ko\'rinishida</small></div></button>'
-        + '<button class="qkz-m off" type="button" data-m="bot"><span class="i">🤖</span><div><b>Botga yuborish</b><small>Kalitni bot chatiga yozasiz</small></div><em class="s">TEZ ORADA</em></button>'
+        + '<button class="qkz-m" type="button" data-m="bot"><span class="i">🤖</span><div><b>Botga yuborish</b><small>Kalitni bot chatiga yozasiz yoki PDF tashlaysiz</small></div></button>'
         + '<button class="qkz-m" type="button" data-m="cp"><span class="i">📑</span><div><b>Boshqa testdan nusxa</b><small>Test kodini yozing, kalit ko\'chiriladi</small></div></button>'
         + '<button class="qkz-m" type="button" data-m="man"><span class="i">✍️</span><div><b>Qo\'lda kiritish</b><small>Katakchalarga o\'zingiz yozasiz</small></div></button>'
         + '<input id="qpf" type="file" accept="application/pdf" hidden>';
@@ -86,8 +86,21 @@
       d.querySelectorAll(".qkz-m").forEach(b => b.onclick = () => {
         const m = b.dataset.m;
         if(m === "pdf") $("qpf").click(); else if(m === "txt"){ text = ""; s2(); } else if(m === "cp") sc(); else if(m === "man") done();
-        else if(m === "bot") b.querySelector("small").textContent = "Tez orada qo'shiladi";
+        else if(m === "bot") sbot();
       });
+    }
+    function sbot(){
+      d.innerHTML = head("🤖 Botga yuborish", 1) + '<p class="qkz-sub">@MSTayyorlovBot chatiga kalitni yuboring: matn (1-A 2-C … yoki abcd…) yoki javoblar PDF.</p><div class="qkz-c"><span class="b" id="qbs">⏳ Kutilmoqda…</span></div><button class="qkz-b qkz-p" id="qbo" type="button">Botni ochish</button><button class="qkz-b qkz-s" id="qbb" type="button">Orqaga</button>';
+      let live = true, tm = null;
+      const stop = () => { live = false; clearTimeout(tm); };
+      $("qx").onclick = () => { stop(); done(); }; $("qbb").onclick = () => { stop(); s1(); };
+      $("qbo").onclick = () => { const u = "https://t.me/MSTayyorlovBot", t = window.Telegram && Telegram.WebApp; t && t.openTelegramLink ? t.openTelegramLink(u) : window.open(u, "_blank"); };
+      const poll = async () => {
+        if(!live) return;
+        try{ const r = await call("/api/admin/qk_poll", {}); if(r.state === "got"){ stop(); text = r.text; s2(); return; } if(r.state === "off"){ $("qbs").textContent = "⚠️ Muddat tugadi, orqaga qayting"; return; } }catch(e){}
+        tm = setTimeout(poll, 2000);
+      };
+      call("/api/admin/qk_arm", {}).then(poll).catch(() => { $("qbs").textContent = "⚠️ Server javob bermadi"; });
     }
     function sc(){
       d.innerHTML = head("📑 Nusxa olish", 1) + '<p class="qkz-sub">Kalit ko\'chiriladigan test kodi:</p><input class="qkz-i" id="qcc" inputmode="numeric" placeholder="Masalan: 1234"><div id="qce" class="qkz-sub" style="color:#b3262b"></div><button class="qkz-b qkz-p" id="qcg" type="button">Ko\'chirish</button><button class="qkz-b qkz-s" id="qcb" type="button">Orqaga</button>';
@@ -138,4 +151,4 @@
   }
   new MutationObserver(inject).observe(document.body, {childList: true, subtree: true}); inject();
 })();
-        
+            
