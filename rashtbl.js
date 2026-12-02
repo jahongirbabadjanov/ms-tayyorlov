@@ -18,7 +18,8 @@
   + ".rz-tb td{padding:7px 4px;border-top:1px solid #edf0fa;vertical-align:middle}"
   + ".rz-bar{height:8px;border-radius:99px;background:#e8edfb;overflow:hidden;min-width:60px}.rz-bar i{display:block;height:100%;border-radius:99px}"
   + ".rz-lv{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;white-space:nowrap}"
-  + ".rz-fl{color:#b3262b;font-weight:900}";
+  + ".rz-fl{color:#b3262b;font-weight:900}"
+  + ".rz-sb{width:100%;height:50px;margin-top:10px;border:0;border-radius:99px;background:linear-gradient(#3a58ee,#2440d6);color:#fff;font:900 15px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 8px 18px rgba(36,64,214,.28)}.rz-sb.o{background:#eef1fb;color:#2440d6;box-shadow:none}";
   const LV = {"Juda oson":["#dff5e8","#1a8a4a","#1f9d55"],"Oson":["#e6f5d8","#4a8a1a","#6bb52a"],"O'rtacha":["#fff1cc","#8a5a00","#e0a800"],"Qiyin":["#ffe3cf","#a8480a","#ee7a1f"],"Juda qiyin":["#fde4e5","#b3262b","#d93a3f"]};
   const E = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
@@ -29,9 +30,11 @@
       + '<div class="rz-h">So\'nggi testlar</div><div class="rz-r" id="rqr"></div></div><div id="rqb"></div></div>';
     document.body.appendChild(d);
     d.querySelector(".ab").onclick = () => d.remove();
+    let cur = "";
     const go = async code => {
+      cur = code;
       const b = d.querySelector("#rqb"); b.innerHTML = '<div class="rz-c">Yuklanmoqda…</div>';
-      try{ draw(b, await call("/api/admin/rq_items", {code})); }
+      try{ draw(b, await call("/api/admin/rq_items", {code})); sendBtns(b, code); }
       catch(e){ b.innerHTML = '<div class="rz-c">Test topilmadi</div>'; }
     };
     const inp = d.querySelector("#rqc");
@@ -42,6 +45,16 @@
       d.querySelector("#rqr").innerHTML = (r.tests || []).slice(0, 12).map(t => '<button type="button" data-c="' + E(t.code) + '"><i>' + E(({"Matematika":"Mat","Fizika":"Fiz","Kimyo":"Kimyo","Biologiya":"Bio","Tarix":"Tarix","Geografiya":"Geo","Ona tili va adabiyot":"Ona tili"})[t.subject] || "Test") + '</i><span>' + E(t.title || t.code) + '</span></button>').join("");
       d.querySelectorAll("#rqr button").forEach(x => x.onclick = () => { inp.value = x.dataset.c; go(x.dataset.c); });
     }).catch(() => {});
+  }
+  function sendBtns(b, code){
+    if(!b.querySelector("#rqt")) return;
+    b.insertAdjacentHTML("beforeend", '<button type="button" class="rz-sb" data-m="text">🤖 Jadvalni botga yuborish</button><button type="button" class="rz-sb o" data-m="pdf">📄 PDF qilib yuborish</button>');
+    b.querySelectorAll(".rz-sb").forEach(x => x.onclick = async () => {
+      const t = x.textContent; x.disabled = true; x.textContent = "Yuborilmoqda…";
+      try{ await call("/api/admin/rq_send", {code, mode: x.dataset.m}); x.textContent = "✅ Botga yuborildi"; }
+      catch(e){ x.textContent = "Yuborib bo'lmadi"; }
+      setTimeout(() => { x.textContent = t; x.disabled = false; }, 2500);
+    });
   }
   function draw(b, r){
     if(!r.n){ b.innerHTML = '<div class="rz-c"><b>' + E(r.title) + '</b><small>Hali ishlaganlar yo\'q</small></div>'; return; }
