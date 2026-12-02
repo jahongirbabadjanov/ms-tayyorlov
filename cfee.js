@@ -16,9 +16,10 @@ document.head.insertAdjacentHTML("beforeend", "<style>"
 + ".cfl{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e3e8f8;border-radius:20px;padding:16px;margin-bottom:10px;cursor:pointer}.cfl b{flex:1;font-size:16px}.cfl span{color:#9aa3c4;font-size:20px}"
 + "</style>");
 let F = {fee: 0, balance: 0, free: false, credits: 0, loaded: false};
+try{ const c = JSON.parse(localStorage.getItem("cf_cache") || "null"); if(c && typeof c.fee === "number") F = Object.assign(c, {loaded: true}); }catch(e){}
 const root = () => document.getElementById("v-create");
 async function refresh(){
-  try{ F = Object.assign({loaded: true}, await call("/api/create/fee", {})); }catch(e){}
+  try{ F = Object.assign({loaded: true}, await call("/api/create/fee", {})); try{ localStorage.setItem("cf_cache", JSON.stringify(F)); }catch(e){} }catch(e){}
   draw();
 }
 function goProfile(){
@@ -70,7 +71,7 @@ function draw(){
   if(t) t.onclick = goProfile;
 }
 let last = 0;
-setTimeout(refresh, 1500);
+{ let n = 0; const pf = setInterval(() => { if(typeof call === "function" && document.getElementById("v-create")){ clearInterval(pf); refresh(); } else if(++n > 40) clearInterval(pf); }, 250); }
 let vis = false;
 new MutationObserver(() => {
   const r = root(); const v = !!(r && r.offsetParent);
@@ -135,4 +136,3 @@ const mo = new MutationObserver(() => {
 });
 mo.observe(document.body, {childList: true, subtree: true});
 })();
-      
