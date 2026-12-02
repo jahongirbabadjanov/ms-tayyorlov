@@ -27,7 +27,7 @@
   const n = function(path, body){
     const rd = READ.includes(path) && !(body && body.fresh);
     if(!rd){
-      if(!/^\/api\/(admin\/rq_|tests\/get|me)/.test(path)) cache.clear();
+      if(!/^\/api\/(admin\/rq_|tests\/get|me)/.test(path)){ cache.clear(); try{ Object.keys(localStorage).filter(x => x.startsWith("fc3_")).forEach(x => localStorage.removeItem(x)); }catch(e){} }
       return orig.apply(this, arguments);
     }
     const k = path + "|" + JSON.stringify(body || {});
@@ -35,6 +35,12 @@
     if(c && Date.now() - c.t < TTL) return Promise.resolve(clone(c.v));
     if(pend.has(k)) return pend.get(k).then(clone);
     const stale = path === "/api/tests/list" || path === "/api/papers/list" ? ls(sk(path, body)) : null;
+    if(stale){ // eski ro'yxatni darrov ko'rsatamiz, yangisini fonda olamiz
+      const self = this, args = arguments;
+      orig.apply(self, args).then(v => { ls(sk(path, body), v); cache.set(k, {t: Date.now(), v: clone(v)}); }).catch(() => {});
+      cache.set(k, {t: Date.now() - TTL + 4000, v: clone(stale)});
+      return Promise.resolve(clone(stale));
+    }
     const p = fetchRetry(this, arguments, path, body, stale).then(v => { cache.set(k, {t: Date.now(), v: clone(v)}); pend.delete(k); return v; },
                                                                      e => { pend.delete(k); throw e; });
     pend.set(k, p);
