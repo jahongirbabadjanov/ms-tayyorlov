@@ -36,13 +36,16 @@
   }
   // ---- adapterlar: joriy oynadagi kalit maydonlari ----
   function adapter(){
+    const CREATE = () => {
     const q = document.getElementById("quick");
-    if(q && typeof openAns !== "undefined") return {
-      n: () => openAns.length, getC: () => closed.map(x => x || null), getO: () => openAns.map(a => a.slice()),
-      set(C, O){ C.forEach((l, i) => { closed[i] = l; }); O.forEach((a, i) => { openAns[i] = a; }); renderClosed(); renderOpen(); }
+      if(q && typeof openAns !== "undefined") return {
+        n: () => openAns.length, getC: () => closed.map(x => x || null), getO: () => openAns.map(a => a.slice()),
+        set(C, O){ C.forEach((l, i) => { closed[i] = l; }); O.forEach((a, i) => { openAns[i] = a; }); renderClosed(); renderOpen(); }
+      };
+      return null;
     };
-    const top = [...document.querySelectorAll(".adm2")].pop(); if(!top) return null;
-    const ci = top.querySelector("#kc, #tc"), oc = top.querySelector("#ko, #to"); if(!ci || !oc) return null;
+    const top = [...document.querySelectorAll(".adm2")].pop(); 
+    const ci = top && top.querySelector("#kc, #tc"), oc = top && top.querySelector("#ko, #to"); if(!ci || !oc) return CREATE();
     const ev = (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); };
     return {
       n: () => oc.querySelectorAll(".pkq").length || 10,
@@ -62,13 +65,27 @@
     const pdf = await window.pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise; let out = "";
     for(let p = 1; p <= Math.min(pdf.numPages, 8); p++){ const c = await (await pdf.getPage(p)).getTextContent(); out += c.items.map(x => x.str).join(" ") + "\n"; }
     if(out.trim().length < 20) throw new Error("matn yo'q");
-    return out;
+    return {raw: out, pages: pdf.numPages};
+  }
+  // PDF matnidan «N-savol … Javob: X» qatorlarini yig'ib, qisqa kalit matniga aylantiradi
+  function fromPdf(raw){
+    const t = raw.replace(/[–—]/g, "-"), ms = [...t.matchAll(/(\d{1,2})\s*-\s*savol/gi)], C = {}, O = {};
+    ms.forEach((m, i) => {
+      const n = +m[1], seg = t.slice(m.index + m[0].length, i + 1 < ms.length ? ms[i + 1].index : t.length), j = seg.match(/Javob\s*:?\s*([^\n]*)/i);
+      if(!j || n < 1 || n > 45) return;
+      const v = j[1].trim();
+      if(n <= 35){ const l = v.match(/^\(?([A-Fa-f])\b/); if(l) C[n] = l[1].toUpperCase(); }
+      else { const o = v.slice(0, 30).replace(/\s{2,}.*/, "").trim(); if(o) O[n] = o; }
+    });
+    if(Object.keys(C).length >= 20) return {mode: "javob", text: Object.keys(C).map(k => k + "-" + C[k]).join(" ") + "\n" + Object.keys(O).map(k => k + ") " + O[k]).join("\n")};
+    if(parse(t, 10).C.filter(Boolean).length >= 20) return {mode: "jadval", text: t};
+    return {mode: "yo'q", text: ""};
   }
   function open(){
     const A = adapter(); if(!A) return;
     const d = document.createElement("div"); d.className = "qkz"; document.body.appendChild(d);
     const old = {C: A.getC(), O: A.getO()};
-    let R = {C: Array(35).fill(null), W: new Set(), O: Array.from({length: A.n()}, () => null), f: ""}, text = "";
+    let note = "", R = {C: Array(35).fill(null), W: new Set(), O: Array.from({length: A.n()}, () => null), f: ""}, text = "";
     const dots = n => '<div class="qkz-d">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? "on" : "") + '"></i>').join("") + "</div>";
     const head = (t, n) => '<div class="qkz-h"><h2>' + t + '</h2><button class="qkz-x" type="button" id="qx">✕</button></div>' + dots(n);
     const $ = id => d.querySelector("#" + id);
@@ -82,10 +99,10 @@
         + '<button class="qkz-m" type="button" data-m="man"><span class="i">✍️</span><div><b>Qo\'lda kiritish</b><small>Katakchalarga o\'zingiz yozasiz</small></div></button>'
         + '<input id="qpf" type="file" accept="application/pdf" hidden>';
       $("qx").onclick = done;
-      $("qpf").onchange = async e => { const f = e.target.files[0]; if(!f) return; const b = d.querySelector('[data-m="pdf"] small'); b.textContent = "O'qilmoqda…"; try{ text = await readPdf(f); s2(); }catch(x){ b.textContent = "Matn topilmadi (rasm bo'lishi mumkin). Matnni yopishtiring."; } };
+      $("qpf").onchange = async e => { const f = e.target.files[0]; if(!f) return; const b = d.querySelector('[data-m="pdf"] small'); b.textContent = "O'qilmoqda…"; try{ const r = await readPdf(f), p = fromPdf(r.raw); text = p.text; note = p.mode === "yo'q" ? "⚠️ Bu PDFda javoblar topilmadi (savollar PDF bo'lishi mumkin). Javoblar PDF yuklang yoki matn yopishtiring." : "📄 " + f.name + " · " + r.pages + " bet · " + (p.mode === "javob" ? "«Javob:» qatorlari bo'yicha o'qildi" : "javoblar jadvali topildi"); s2(); }catch(x){ b.textContent = "Matn topilmadi (rasm bo'lishi mumkin). Matnni yopishtiring."; } };
       d.querySelectorAll(".qkz-m").forEach(b => b.onclick = () => {
         const m = b.dataset.m;
-        if(m === "pdf") $("qpf").click(); else if(m === "txt"){ text = ""; s2(); } else if(m === "cp") sc(); else if(m === "man") done();
+        if(m === "pdf") $("qpf").click(); else if(m === "txt"){ text = ""; note = ""; s2(); } else if(m === "cp") sc(); else if(m === "man") done();
         else if(m === "bot") sbot();
       });
     }
@@ -112,9 +129,9 @@
       };
     }
     function s2(){
-      d.innerHTML = head("📋 Kalitni yopishtiring", 2) + '<textarea id="qt" placeholder="1-A 2-C 3-B ... yoki 1a2c3b... yoki abcdabcd...\n36) 2;3  37) 1.5"></textarea><div id="qr"></div>'
+      d.innerHTML = head("📋 Kalitni yopishtiring", 2) + (note ? '<div class="qkz-c"><span class="' + (note[0] === "⚠" ? "y" : "b") + '" style="white-space:normal;line-height:1.4">' + E(note) + "</span></div>" : "") + '<textarea id="qt" placeholder="1-A 2-C 3-B ... yoki 1a2c3b... yoki abcdabcd...\n36) 2;3  37) 1.5"></textarea><div id="qr"></div>'
         + '<button class="qkz-b qkz-p" id="qn" type="button">Tekshirishga o\'tish</button><button class="qkz-b qkz-s" id="qb" type="button">Orqaga</button>';
-      $("qt").value = text; $("qx").onclick = done; $("qb").onclick = s1;
+      $("qt").value = text; $("qx").onclick = done; $("qb").onclick = () => { note = ""; s1(); };
       const upd = () => { text = $("qt").value; R = parse(text, A.n()); drawChk(); };
       function drawChk(){
         const ok = R.C.filter((l, i) => l && !R.W.has(i)).length, miss = 35 - R.C.filter(Boolean).length;
@@ -141,14 +158,13 @@
     s1();
   }
   function inject(){
-    if(document.getElementById("qkgo")) return;
-    const mk = (cls) => { const b = document.createElement("button"); b.id = "qkgo"; b.type = "button"; b.textContent = "⚡ Tez kalit kiritish"; b.style.cssText = "width:100%;height:50px;border:0;border-radius:99px;background:linear-gradient(#7c5cff,#5b3fd6);color:#fff;font:900 15.5px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;margin:0 0 12px;box-shadow:0 8px 18px rgba(91,63,214,.3);padding:0"; b.onclick = open; return b; };
+    const mk = id => { const b = document.createElement("button"); if(id) b.id = id; b.className = "qkgo2"; b.type = "button"; b.textContent = "⚡ Tez kalit kiritish"; b.style.cssText = "width:100%;height:50px;border:0;border-radius:99px;background:linear-gradient(#7c5cff,#5b3fd6);color:#fff;font:900 15.5px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;margin:0 0 12px;box-shadow:0 8px 18px rgba(91,63,214,.3);padding:0"; b.onclick = open; return b; };
     const q = document.getElementById("quick");
-    if(q){ (document.getElementById("qtext") || q).before(mk()); return; }
+    if(q && q.offsetParent !== null){ if(!document.getElementById("qkgo")) (document.getElementById("qtext") || q).before(mk("qkgo")); return; }
     const top = [...document.querySelectorAll(".adm2")].pop(); if(!top) return;
-    const ci = top.querySelector("#kc, #tc"); if(!ci || !top.querySelector("#ko, #to")) return;
+    const ci = top.querySelector("#kc, #tc"); if(!ci || !top.querySelector("#ko, #to") || top.querySelector(".qkgo2")) return;
     const pv = ci.previousElementSibling; (pv && pv.tagName === "LABEL" ? pv : ci).before(mk());
   }
   new MutationObserver(inject).observe(document.body, {childList: true, subtree: true}); inject();
 })();
-            
+        
