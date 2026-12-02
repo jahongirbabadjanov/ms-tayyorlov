@@ -39,8 +39,13 @@
     const draw = async () => {
       d.querySelector(".kz-t").innerHTML = [["new", "Yangi post"], ["auto", "Avto"], ["hist", "Tarix"]].map(x => '<button type="button" data-t="' + x[0] + '" class="' + (S.tab === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("");
       d.querySelectorAll(".kz-t button").forEach(b => b.onclick = () => { keep(d); S.tab = b.dataset.t; draw(); });
-      try{ D = await call("/api/admin/kn_get", {}); }catch(e){ d.querySelector(".kz-w").innerHTML = "<p>Yuklab bo'lmadi</p>"; return; }
-      ({new: pNew, auto: pAuto, hist: pHist})[S.tab](d, draw);
+      const P = {new: pNew, auto: pAuto, hist: pHist}[S.tab];
+      let c = null; try{ c = JSON.parse(localStorage.getItem("kz_D")); }catch(e){}
+      if(c){ D = c; P(d, draw); }
+      let f; try{ f = await call("/api/admin/kn_get", {}); }catch(e){ if(!c) d.querySelector(".kz-w").innerHTML = "<p>Yuklab bo'lmadi</p>"; return; }
+      const same = JSON.stringify(f) === JSON.stringify(c); D = f;
+      try{ localStorage.setItem("kz_D", JSON.stringify(f)); }catch(e){}
+      if(!same && d.isConnected && d.querySelector(".kz-t .on").dataset.t === S.tab && !(d.querySelector("input:focus,textarea:focus"))) P(d, draw);
     };
     draw();
   }
@@ -126,4 +131,4 @@
   document.addEventListener("click", e => { const t = e.target.closest && e.target.closest('button.tl[data-k="kn"]'); if(t){ e.stopImmediatePropagation(); e.preventDefault(); F = null; if(!document.querySelector(".kn")) open(); } }, true);
   new MutationObserver(inject).observe(document.body, {childList: true, subtree: true}); inject();
 })();
-                            
+      
