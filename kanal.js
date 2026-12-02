@@ -58,7 +58,7 @@
   async function pNew(d, draw){
     const b = d.querySelector(".kz-w");
     if(S.pick){
-      if(!F){ b.innerHTML = '<p style="text-align:center">Yuklanmoqda…</p>'; try{ F = (await call("/api/admin/kn_files", {})).files; }catch(e){ F = []; } }
+      if(!F){ b.innerHTML = '<p style="text-align:center">Yuklanmoqda…</p>'; try{ F = (await call("/api/admin/kn_files", {})).files || []; }catch(e){ F = null; b.innerHTML = '<p style="text-align:center;color:#b3262b">Server javob bermadi. kanal.py yangilanganini tekshiring.</p><button class="kz-big" id="kbk" type="button" style="background:#eef1fb;color:#2440d6;box-shadow:none">Orqaga</button>'; b.querySelector("#kbk").onclick = () => { S.pick = false; pNew(d, draw); }; return; } }
       b.innerHTML = '<label>PDF turi</label>' + chips(KIND, S.kind, "kind") + '<div id="kfl">' + (S.kind === "none" ? "" : list()) + '</div><button class="kz-big" id="kbk" type="button" style="background:#eef1fb;color:#2440d6;box-shadow:none">Orqaga</button>';
       b.querySelectorAll("[data-k=kind] button").forEach(x => x.onclick = () => { S.kind = x.dataset.v; if(S.kind === "none"){ S.pdf = null; S.pick = false; } pNew(d, draw); });
       b.querySelectorAll(".kz-fl").forEach(x => x.onclick = () => { S.pdf = F[+x.dataset.i]; if(S.pdf.code && !S.code) S.code = S.pdf.code; S.pick = false; pNew(d, draw); });
@@ -126,4 +126,4 @@
   document.addEventListener("click", e => { const t = e.target.closest && e.target.closest('button.tl[data-k="kn"]'); if(t){ e.stopImmediatePropagation(); e.preventDefault(); F = null; if(!document.querySelector(".kn")) open(); } }, true);
   new MutationObserver(inject).observe(document.body, {childList: true, subtree: true}); inject();
 })();
-        
+                            
