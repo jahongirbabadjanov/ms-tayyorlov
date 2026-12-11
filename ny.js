@@ -23,6 +23,8 @@
       ".nybb{transform-origin:50% 0;animation:nysw 4.2s ease-in-out infinite;will-change:transform}" +
       ".nytw{animation:nytw 2.6s ease-in-out infinite}" +
       ".nysm{animation:nysm 6s ease-out infinite}.nyau{animation:nyau 14s ease-in-out infinite alternate}.nyfk{animation:nyfk 3s ease-in-out infinite}" +
+      ".nytr{transform-origin:50% 100%;animation:nytr 7s ease-in-out infinite}@keyframes nytr{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg)}}.nystar,.nyhalo{transform-box:fill-box;transform-origin:center}.nystar{animation:nyst 1.6s ease-in-out infinite}.nyhalo{animation:nyhl 1.6s ease-in-out infinite}@keyframes nyst{0%,100%{transform:scale(1);filter:brightness(1.1)}50%{transform:scale(1.22);filter:brightness(1.6) drop-shadow(0 0 5px #fff3b0)}}@keyframes nyhl{0%,100%{opacity:.65;transform:scale(.9)}50%{opacity:1;transform:scale(1.25)}}" +
+      ".nywc{color:#fff!important;text-shadow:0 1px 6px rgba(0,0,40,.45)}" +
       "@media (prefers-reduced-motion:reduce){.nybb,.nytw,.nysm,.nyau,.nyfk{animation:none!important}}";
     document.head.appendChild(st);
 
@@ -121,7 +123,7 @@
     var ov = document.createElement("div");
     ov.setAttribute("aria-hidden", "true");
     ov.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:99998;overflow:hidden;";
-    function start(){ document.body.appendChild(ov); document.body.appendChild(cv); refresh(); }
+    function start(){ document.body.appendChild(ov); document.body.appendChild(cv); setTimeout(function(){ refresh(); }, 0); }
     if(document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 
     var HAT = '<svg viewBox="0 0 90 70" width="100%" style="display:block;overflow:visible"><defs>'
@@ -167,9 +169,9 @@
     function setHTML(e, key, html){ if(e.__k !== key){ e.innerHTML = html; e.__k = key; } }
 
     /* ---------- elementlarni topish ---------- */
-    var T = {nav: null, av: null, top: null, bal: null, hero: null, card: null};
+    var T = {nav: null, av: null, top: null, bal: null, hero: null, card: null, res: null};
     function rad(e){ return parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0; }
-    function inOv(e){ return ov.contains(e) || (T.hero && T.hero.contains(e)); }
+    function inOv(e){ return ov.contains(e) || (T.hero && T.hero.contains(e)) || !!(e.closest && e.closest(".nybg,.nyhero,.nysky")); }
     function pillOf(n){
       var c = [n].concat([].slice.call(n.children));
       for(var i = 0; i < c.length; i++){
@@ -178,16 +180,26 @@
       }
       return null;
     }
+    function shown(root, p){
+      for(var e = root; e && e !== document.documentElement; e = e.parentElement){
+        var cs = getComputedStyle(e);
+        if(cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < .15) return false;
+      }
+      var r = p.getBoundingClientRect();
+      if(r.bottom < 0 || r.top > window.innerHeight - 20) return false;
+      var q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!q && (root.contains(q) || q.contains(root));
+    }
     function findNav(){
       var n = document.getElementById("nav");
       if(n && getComputedStyle(n).display !== "none" && !n.classList.contains("hidden")){
-        var p = pillOf(n); if(p) return p;
+        var p = pillOf(n); if(p && shown(n, p)) return p;
       }
       var els = document.elementsFromPoint ? document.elementsFromPoint(window.innerWidth / 2, window.innerHeight - 40) : [];
       for(var i = 0; i < els.length; i++){
         for(var e = els[i], k = 0; e && e !== document.body && k < 5; e = e.parentElement, k++){
           var r = e.getBoundingClientRect(), tx = e.textContent || "";
-          if(r.width > window.innerWidth * .7 && r.height > 50 && r.height < 160 && r.bottom > window.innerHeight * .75 && rad(e) >= 18 && tx.indexOf("Asosiy") > -1 && tx.indexOf("Profil") > -1 && tx.length < 120) return e;
+          if(r.width > window.innerWidth * .7 && r.height > 50 && r.height < 160 && r.bottom > window.innerHeight * .75 && rad(e) >= 18 && tx.indexOf("Asosiy") > -1 && tx.indexOf("Profil") > -1 && tx.length < 120 && shown(e, e)) return e;
         }
       }
       return null;
@@ -218,11 +230,14 @@
         var r = e.getBoundingClientRect();
         if(r.width < 38 || r.width > 96 || Math.abs(r.width - r.height) > 4 || r.left > 100 || r.top < 0 || r.top > 320) continue;
         var tx = (e.textContent || "").trim();
-        if(tx.length < 1 || tx.length > 3 || e.children.length > 2) continue;
+        if(!/^[A-Za-z\u0400-\u04FF]{1,3}$/.test(tx) || e.children.length > 2) continue;
         if(rad(e) < r.width * .45) continue;
         return e;
       }
       return null;
+    }
+    function onTop(e, r){
+      try{ var q = document.elementFromPoint(r.left + r.width / 2, r.top + Math.max(3, r.height * .12)); return !!q && (e.contains(q) || q.contains(e)); }catch(x){ return true; }
     }
     function ok(e){ return e && e.isConnected && e.getClientRects().length; }
 
@@ -231,20 +246,23 @@
       else { var q = findNav(); T.nav = q; }
       var navOn = !!T.nav;
       if(navOn !== !calm){ calm = !navOn; fit(); }
-      if(!navOn){ T.av = T.top = T.bal = T.card = null; removeHero(); return; }
+      if(!navOn){ T.av = T.top = T.bal = T.card = T.res = null; removeHero(); return; }
       if(!ok(T.av)) T.av = findAvatar();
       var tp = findText(/^\s*Top\s*10\s*$/i); T.top = tp ? climb(tp, 56, 220) : null;
       var bl = findText(/^\s*Balans\s*$/i); T.bal = bl ? climb(bl, 100, 420) : null;
+      var rs = findText(/Oxirgi natijangiz/i); T.res = rs ? climb(rs, 140, 520) : null;
       var tc = findText(/Testni tanlang/i); T.card = tc ? climb(tc, 90, 420) : null;
     }
 
     /* ---------- osilgan o'yinchoqlar ---------- */
     var COLS = [["#ffd1d8","#e8334f","#7a0f26"],["#fff3b0","#f5b81c","#8a5a00"],["#c9f3ff","#2aa6e0","#0b3d6e"],["#e5d6ff","#7c5cff","#2b1a7a"],["#d5ffe9","#1fbf7a","#0a5a3a"]];
-    function baubles(){
-      var e = piece("bb"), w = window.innerWidth;
-      if(e.__w === w){ e.style.display = "block"; return; }
-      e.__w = w; e.style.cssText = "position:absolute;pointer-events:none;left:0;top:0;width:100%;height:0";
+    var sy = 0;
+    function baubles(compact){
+      var e = piece("bb"), w = window.innerWidth, key = w + (compact ? "c" : "f");
+      if(e.__w === key){ e.style.display = sy > 140 ? "none" : "block"; e.style.transform = "translateY(" + (-sy) + "px)"; e.style.opacity = Math.max(0, 1 - sy / 110); return; }
+      e.__w = key; e.style.cssText = "position:absolute;pointer-events:none;left:0;top:0;width:100%;height:0";
       var spec = [[.50,5,7.5,4,4.4,0],[.60,13,9.5,0,3.7,-1.1],[.70,6,8,2,5.1,-2.3],[.80,17,10.5,1,4.0,-.6],[.90,8,8.5,3,4.8,-3.1]], h = "";
+      if(compact) spec = [[.55,3,5.5,4,4.4,0],[.70,7,6.5,2,5.1,-2.3],[.85,4,6,1,4.0,-.6]];
       for(var i = 0; i < spec.length; i++){
         var s = spec[i], x = Math.round(w * s[0]), L = s[1], r = s[2], c = COLS[s[3]], id = "nyb" + i, cy = L + 5 + r;
         h += '<svg class="nybb" style="position:absolute;left:' + (x - r - 6) + 'px;top:0;overflow:visible;animation-duration:' + s[4] + 's;animation-delay:' + s[5] + 's;transform-origin:' + (r + 6) + 'px 0" width="' + (2 * r + 12) + '" height="' + (cy + r + 8) + '">'
@@ -253,9 +271,10 @@
           + '<g filter="url(#' + id + 's)"><line x1="' + (r + 6) + '" y1="0" x2="' + (r + 6) + '" y2="' + L + '" stroke="#c9ad5a" stroke-width="1"/>'
           + '<rect x="' + (r + 2.5) + '" y="' + L + '" width="7" height="5" rx="1.5" fill="#e3b02e"/>'
           + '<circle cx="' + (r + 6) + '" cy="' + cy + '" r="' + r + '" fill="url(#' + id + ')"/>'
+          + '<path d="M' + (r + 6) + ' ' + (cy - r * .5) + 'v' + (r) + 'M' + (r + 6 - r * .44) + ' ' + (cy - r * .25) + 'l' + (r * .88) + ' ' + (r * .5) + 'M' + (r + 6 + r * .44) + ' ' + (cy - r * .25) + 'l' + (-r * .88) + ' ' + (r * .5) + '" stroke="#fff" stroke-width="' + Math.max(.7, r * .09).toFixed(2) + '" stroke-linecap="round" opacity=".9"/>'
           + '<ellipse cx="' + (r + 6 - r * .32) + '" cy="' + (cy - r * .36) + '" rx="' + (r * .32) + '" ry="' + (r * .2) + '" fill="#fff" opacity=".85" transform="rotate(-28 ' + (r + 6 - r * .32) + ' ' + (cy - r * .36) + ')"/></g></svg>';
       }
-      e.innerHTML = h; e.style.display = "block";
+      e.innerHTML = h; e.style.display = "block"; e.style.transform = "translateY(" + (-sy) + "px)"; e.style.opacity = Math.max(0, 1 - sy / 110);
     }
 
     /* ---------- chiroqlar gulchambari (balans kartasi tepasida) ---------- */
@@ -278,116 +297,6 @@
     function tick(){
       if(!heroEl) return;
       var ms = newYear() - new Date(); if(ms < 0) ms = 0;
-      var dd = Math.floor(ms / 864e5), hh = Math.floor(ms / 36e5) % 24, mm = Math.floor(ms / 6e4) % 60;
-      var a = heroEl.querySelector("[data-nycd]"); if(a) a.textContent = dd + " kun " + pad(hh) + " soat " + pad(mm) + " daq";
+      var v = [Math.floor(ms / 864e5), Math.floor(ms / 36e5) % 24, Math.floor(ms / 6e4) % 60], q = heroEl.querySelectorAll("[data-nyt]");
+      for(var i = 0; i < q.length && i < 3; i++) q[i].textContent = pad(v[i]);
     }
-    function heroSvg(){
-      var s = '<svg viewBox="0 0 360 170" width="100%" style="display:block" preserveAspectRatio="xMidYMid slice"><defs>'
-        + '<linearGradient id="nyhsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1240"/><stop offset=".6" stop-color="#1f2b86"/><stop offset="1" stop-color="#3a4cae"/></linearGradient>'
-        + '<linearGradient id="nyhgd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8ff"/><stop offset="1" stop-color="#cfdcf7"/></linearGradient>'
-        + '<linearGradient id="nyha1" x1="0" x2="1"><stop offset="0" stop-color="#2ee6a6" stop-opacity="0"/><stop offset=".5" stop-color="#2ee6a6" stop-opacity=".5"/><stop offset="1" stop-color="#4dd2ff" stop-opacity="0"/></linearGradient>'
-        + '<linearGradient id="nyha2" x1="0" x2="1"><stop offset="0" stop-color="#b79cff" stop-opacity="0"/><stop offset=".5" stop-color="#b79cff" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ad9" stop-opacity="0"/></linearGradient>'
-        + '<linearGradient id="nyhtr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fd17a"/><stop offset="1" stop-color="#0c7a42"/></linearGradient>'
-        + '<linearGradient id="nyhlg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a32"/><stop offset="1" stop-color="#55331a"/></linearGradient>'
-        + '<radialGradient id="nyhwn" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#fff4c2"/><stop offset="1" stop-color="#ffb43a"/></radialGradient>'
-        + '<radialGradient id="nyhsp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf6a" stop-opacity=".6"/><stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/></radialGradient>'
-        + '<filter id="nyhb"><feGaussianBlur stdDeviation="8"/></filter><filter id="nyhb2"><feGaussianBlur stdDeviation="3"/></filter>'
-        + '<filter id="nyhsh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".4"/></filter></defs>'
-        + '<rect width="360" height="170" fill="url(#nyhsk)"/>'
-        + '<path class="nyau" d="M-20 38 Q80 6 180 34 T400 28 V62 Q300 48 200 64 T-20 62Z" fill="url(#nyha1)" filter="url(#nyhb)"/>'
-        + '<path class="nyau" style="animation-duration:19s" d="M-20 60 Q100 30 210 56 T400 46 V80 Q290 66 180 82 T-20 80Z" fill="url(#nyha2)" filter="url(#nyhb)"/>';
-      var sx = [[22,14],[58,30],[96,12],[140,24],[188,10],[236,22],[280,12],[318,28],[342,10],[170,38],[300,46],[40,50]];
-      for(var i = 0; i < sx.length; i++) s += '<circle class="nytw" style="animation-delay:' + (-i * .43) + 's;animation-duration:' + (2.4 + (i % 4) * .6) + 's" cx="' + sx[i][0] + '" cy="' + sx[i][1] + '" r="' + (i % 3 ? .9 : 1.4) + '" fill="#fff"/>';
-      s += '<path d="M-10 118 L40 74 L66 96 L104 64 L150 106 L196 80 L236 104 L284 70 L330 100 L370 82 V130 H-10Z" fill="#2b3b8f" opacity=".9"/>'
-        + '<path d="M104 64 L92 76 L102 74 L108 80 L116 72Z M284 70 L272 82 L282 80 L290 86 L298 78Z M40 74 L30 84 L40 82 L46 86Z" fill="#fff" opacity=".85"/>'
-        + '<path d="M-10 128 Q70 112 150 126 T370 118 V170 H-10Z" fill="url(#nyhgd)"/>';
-      // fonda o'rmon
-      var px = [8,30,50,310,334,352];
-      for(i = 0; i < px.length; i++){ var hy = 128 - (i % 3) * 5; s += '<path d="M' + px[i] + ' ' + hy + ' l-11 24 h22z M' + px[i] + ' ' + (hy - 12) + ' l-9 20 h18z" fill="#0f5a45"/><path d="M' + (px[i] - 8) + ' ' + (hy + 10) + ' q8 -6 16 0 M' + (px[i] - 6) + ' ' + (hy - 1) + ' q6 -5 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>'; }
-      // kulba
-      s += '<g filter="url(#nyhsh)"><ellipse cx="96" cy="150" rx="46" ry="6" fill="#000" opacity=".18"/>'
-        + '<rect x="62" y="108" width="68" height="40" fill="url(#nyhlg)"/>';
-      for(i = 0; i < 5; i++) s += '<line x1="62" y1="' + (114 + i * 8) + '" x2="130" y2="' + (114 + i * 8) + '" stroke="#3c2210" stroke-opacity=".5" stroke-width="1"/>';
-      s += '<rect x="112" y="84" width="9" height="20" fill="#7a4a28"/><rect x="110" y="82" width="13" height="5" fill="#fff"/>'
-        + '<path d="M54 112 L96 80 L138 112 L132 116 L96 90 L60 116Z" fill="#55331a"/><path d="M52 114 Q96 74 140 114 Q132 106 118 104 Q96 84 74 104 Q60 106 52 114Z" fill="#fff"/>'
-        + '<path d="M66 112 v5 M76 108 v6 M116 107 v5 M126 110 v6" stroke="#e8f0ff" stroke-width="2" stroke-linecap="round"/></g>'
-        + '<circle cx="76" cy="130" r="22" fill="url(#nyhsp)"/><rect class="nyfk" x="70" y="122" width="12" height="12" rx="1.5" fill="url(#nyhwn)"/><path d="M76 122v12M70 128h12" stroke="#7a4a28" stroke-width="1"/>'
-        + '<rect class="nyfk" style="animation-delay:-1.4s" x="108" y="122" width="12" height="12" rx="1.5" fill="url(#nyhwn)"/><path d="M114 122v12M108 128h12" stroke="#7a4a28" stroke-width="1"/>'
-        + '<rect x="91" y="124" width="12" height="24" rx="6 6 0 0" fill="#7a2f1d"/><circle cx="97" cy="124" r="5" fill="none" stroke="#1f9a5a" stroke-width="2"/><circle cx="101" cy="126" r="1.2" fill="#e8334f"/>';
-      for(i = 0; i < 3; i++) s += '<circle class="nysm" style="animation-delay:' + (-i * 2) + 's" cx="' + (117 + i * 3) + '" cy="80" r="' + (4 + i) + '" fill="#dbe4f7" opacity=".6" filter="url(#nyhb2)"/>';
-      // archa
-      s += '<g filter="url(#nyhsh)"><rect x="276" y="140" width="9" height="12" rx="2" fill="#6a3d18"/>'
-        + '<path d="M281 96 L252 140 Q281 148 310 140Z" fill="#17933f"/><path d="M281 70 L257 112 Q281 120 305 112Z" fill="url(#nyhtr)"/><path d="M281 46 L262 84 Q281 92 300 84Z" fill="#3fd17a"/>'
-        + '<path d="M281 46 L270 66 Q281 70 292 66Z M268 86 q13 7 26 0 q-13 -2 -26 0z M258 114 q23 9 46 0 q-23 -3 -46 0z" fill="#fff" opacity=".9"/>'
-        + '<path d="M266 82 Q281 74 297 82 M258 110 Q281 100 305 110 M254 136 Q281 124 308 136" stroke="#ffd45a" stroke-width="1.2" fill="none"/></g>'
-        + '<path class="nytw" d="M281 28 l3.6 8 8.6 .9-6.5 5.8 2.2 8.6-7.9-4.6-7.9 4.6 2.2-8.6-6.5-5.8 8.6-.9z" fill="#ffd45a"/>';
-      var ls = [[271,80,"#ff4d6d"],[290,76,"#4dd2ff"],[264,106,"#ffd45a"],[281,100,"#ff4d6d"],[298,108,"#4dd2ff"],[258,132,"#ffd45a"],[276,128,"#5be39b"],[295,130,"#ff4d6d"],[308,138,"#ffd45a"],[281,62,"#4dd2ff"]];
-      for(i = 0; i < ls.length; i++) s += '<circle class="nytw" style="animation-delay:' + (-i * .37) + 's;animation-duration:' + (2 + (i % 4) * .5) + 's" cx="' + ls[i][0] + '" cy="' + ls[i][1] + '" r="2.4" fill="' + ls[i][2] + '"/>';
-      s += '<g filter="url(#nyhsh)"><rect x="236" y="138" width="20" height="14" rx="2" fill="#e8334f"/><rect x="244" y="138" width="4" height="14" fill="#ffd45a"/><path d="M246 138q-7-8-8-2 2 4 8 2q6 3 8-2-1-6-8 2z" fill="#ffd45a"/>'
-        + '<rect x="312" y="141" width="18" height="12" rx="2" fill="#2aa6e0"/><rect x="319" y="141" width="4" height="12" fill="#fff"/></g></svg>';
-      return s;
-    }
-    function ensureHero(){
-      if(!T.card || !T.card.parentNode){ removeHero(); return; }
-      if(heroEl && heroEl.isConnected && heroEl.nextSibling === T.card) return;
-      removeHero();
-      heroEl = document.createElement("div");
-      heroEl.setAttribute("aria-hidden", "true");
-      heroEl.style.cssText = "position:relative;margin:0 0 12px;border-radius:24px;overflow:hidden;height:150px;box-shadow:0 10px 22px rgba(15,26,77,.25);pointer-events:none";
-      heroEl.innerHTML = heroSvg() + '<div style="position:absolute;left:0;right:0;top:12px;text-align:center;color:#fff;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 2px 6px rgba(0,0,0,.5)">YANGI YILGACHA<div data-nycd style="font:900 17px/1.3 system-ui,sans-serif;letter-spacing:0;margin-top:3px"></div></div>';
-      T.card.parentNode.insertBefore(heroEl, T.card);
-      tick(); clearInterval(cdTimer); cdTimer = setInterval(tick, 20000);
-    }
-    function removeHero(){ if(heroEl){ heroEl.remove(); heroEl = null; clearInterval(cdTimer); } }
-
-    /* ---------- joylashtirish ---------- */
-    function inView(r){ return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight; }
-    function place(){
-      var i;
-      if(!T.nav){ ["hat","cn","ct","bb","gl"].forEach(hide); return; }
-      var r = T.nav.getBoundingClientRect();
-      var w = Math.round(r.width - 56), e = piece("cn");
-      e.style.cssText = "position:absolute;pointer-events:none;display:block;left:" + Math.round(r.left + 28) + "px;top:" + Math.round(r.top - 17) + "px";
-      setHTML(e, "n" + w, capSvg(w, "nyn"));
-      // Top 10 banner ustida qor
-      if(T.top && ok(T.top)){
-        var b = T.top.getBoundingClientRect();
-        if(inView(b)){
-          var ins = Math.min(46, Math.round(rad(T.top)) + 8), tw = Math.round(b.width - 2 * ins), c = piece("ct");
-          c.style.cssText = "position:absolute;pointer-events:none;display:block;left:" + Math.round(b.left + ins) + "px;top:" + Math.round(b.top - 17) + "px";
-          setHTML(c, "t" + tw, capSvg(tw, "nyt"));
-        }else hide("ct");
-      }else hide("ct");
-      // balans kartasi ustida chiroqlar
-      if(T.bal && ok(T.bal)){ var g = T.bal.getBoundingClientRect(); if(inView(g)) garland(g); else hide("gl"); } else hide("gl");
-      // shapka
-      if(T.av && ok(T.av)){
-        var a = T.av.getBoundingClientRect(), h = piece("hat");
-        if(inView(a)){
-          h.style.cssText = "position:absolute;pointer-events:none;display:block;width:" + Math.round(a.width * 1.02) + "px;left:" + Math.round(a.left - a.width * .17) + "px;top:" + Math.round(a.top - a.width * .47) + "px;transform:rotate(-17deg);transform-origin:60% 90%";
-          setHTML(h, "h", HAT);
-        }else hide("hat");
-        baubles();
-      }else{ hide("hat"); hide("bb"); }
-      if(T.card) ensureHero(); else removeHero();
-    }
-    var raf = 0;
-    function sched(){ if(raf) return; raf = requestAnimationFrame(function(){ raf = 0; try{ place(); }catch(e){} }); }
-    function refresh(){ try{ scan(); place(); }catch(e){} }
-    var tmr = 0;
-    new MutationObserver(function(ms){
-      for(var i = 0; i < ms.length; i++){ if(!inOv(ms[i].target) && ms[i].target !== document.head){ clearTimeout(tmr); tmr = setTimeout(refresh, 150); return; } }
-    }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
-    window.addEventListener("scroll", sched, true);
-    window.addEventListener("resize", refresh);
-    setInterval(refresh, 1500);
-    setTimeout(refresh, 300);
-
-    window.nyToggle = function(on){
-      try{ localStorage.setItem("ny_off", on ? "0" : "1"); }catch(e){}
-      paused = !on;
-      ov.style.display = cv.style.display = on ? "" : "none";
-      if(!on) removeHero(); else refresh();
-    };
-  }catch(e){}
-})();
