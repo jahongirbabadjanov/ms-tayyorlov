@@ -24,6 +24,10 @@
       ".nytw{animation:nytw 2.6s ease-in-out infinite}" +
       ".nysm{animation:nysm 6s ease-out infinite}.nyau{animation:nyau 14s ease-in-out infinite alternate}.nyfk{animation:nyfk 3s ease-in-out infinite}" +
       ".nytr{transform-origin:50% 100%;animation:nytr 7s ease-in-out infinite}@keyframes nytr{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg)}}.nystar,.nyhalo{transform-box:fill-box;transform-origin:center}.nystar{animation:nyst 1.6s ease-in-out infinite}.nyhalo{animation:nyhl 1.6s ease-in-out infinite}@keyframes nyst{0%,100%{transform:scale(1);filter:brightness(1.1)}50%{transform:scale(1.22);filter:brightness(1.6) drop-shadow(0 0 5px #fff3b0)}}@keyframes nyhl{0%,100%{opacity:.65;transform:scale(.9)}50%{opacity:1;transform:scale(1.25)}}" +
+      ".nyres{position:relative!important;z-index:2;overflow:visible!important;background:linear-gradient(150deg,#0b1550 0%,#13296f 55%,#1b3c8c 100%)!important;border:1.5px solid rgba(255,214,120,.6)!important;box-shadow:0 20px 38px rgba(4,8,40,.5),inset 0 1px 0 rgba(255,255,255,.3)!important}" +
+      ".nyres:after{content:\"\";position:absolute;left:0;right:0;bottom:0;height:34px;border-radius:0 0 30px 30px;background:radial-gradient(60% 100% at 25% 100%,#eef4ff 60%,transparent 62%),radial-gradient(70% 100% at 70% 100%,#fff 60%,transparent 62%);opacity:.9;pointer-events:none}" +
+      ".nyres:before{content:\"\";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(1.3px 1.3px at 12% 20%,#fff,transparent),radial-gradient(1.3px 1.3px at 40% 10%,#fff,transparent),radial-gradient(1.6px 1.6px at 62% 30%,#fff,transparent),radial-gradient(1.2px 1.2px at 88% 55%,#fff,transparent),radial-gradient(1.4px 1.4px at 30% 60%,#fff,transparent)}" +
+      ".nyres>*:not(.nytw2){position:relative;z-index:1}" +
       ".nywc{color:#fff!important;text-shadow:0 1px 6px rgba(0,0,40,.45)}" +
       "@media (prefers-reduced-motion:reduce){.nybb,.nytw,.nysm,.nyau,.nyfk{animation:none!important}}";
     document.head.appendChild(st);
@@ -222,6 +226,14 @@
       }
       return null;
     }
+    function climbLoose(p){
+      for(var e = p, i = 0; e && e !== document.body && i < 10; e = e.parentElement, i++){
+        var r = e.getBoundingClientRect();
+        if(r.width >= window.innerWidth * .7 && r.height >= 120 && r.height <= 560) return e;
+        if(r.height > 560) break;
+      }
+      return null;
+    }
     function findAvatar(){
       var list = document.querySelectorAll(".av, div, span, a, button"), c = 0;
       for(var i = 0; i < list.length && c < 900; i++, c++){
@@ -250,7 +262,7 @@
       if(!ok(T.av)) T.av = findAvatar();
       var tp = findText(/^\s*Top\s*10\s*$/i); T.top = tp ? climb(tp, 56, 220) : null;
       var bl = findText(/^\s*Balans\s*$/i); T.bal = bl ? climb(bl, 100, 420) : null;
-      var rs = findText(/Oxirgi natijangiz/i); T.res = rs ? climb(rs, 140, 520) : null;
+      var rs = findText(/Oxirgi\s+natijangiz/i); T.res = rs ? (climb(rs, 140, 520) || climbLoose(rs)) : null;
       var tc = findText(/Testni tanlang/i); T.card = tc ? climb(tc, 90, 420) : null;
     }
 
@@ -598,7 +610,7 @@ style=\"animation-delay:-1.3s;animation-duration:3.2s\" cx=\"52\" cy=\"160\" r=\
 x=\"25.6\" y=\"152\" width=\"4.8\" height=\"34\" fill=\"#ffd45a\"/><rect x=\"8\" y=\"165.6\" width=\"40\" height=\"4.08\" fill=\"#ffd45a\" opacity=\".9\"/>\n<path d=\"M28.0 152 q-14-14-16-2 q4 8 16 2 q12 6 16-2 q-2-12-16 2z\" fill=\"#ffd45a\"/><rect x=\"8\" y=\"152\" width=\"40\" height=\"6.12\" rx=\"3\" fill=\"#fff\" opacity=\".18\"/></g><g filter=\"url(#nyc_sh)\"><rect x=\"152\" y=\"160\" width=\"34\" height=\"28\" rx=\"3\" fill=\"url(#nyc_bl)\"/><rect x=\"166.96\" y=\"160\" width=\"4.08\" 
 height=\"28\" fill=\"#fff\"/><rect x=\"152\" y=\"171.2\" width=\"34\" height=\"3.36\" fill=\"#fff\" opacity=\".9\"/>\n<path d=\"M169.0 160 q-14-14-16-2 q4 8 16 2 q12 6 16-2 q-2-12-16 2z\" fill=\"#fff\"/><rect x=\"152\" y=\"160\" width=\"34\" height=\"5.04\" rx=\"3\" fill=\"#fff\" opacity=\".18\"/></g><g filter=\"url(#nyc_sh)\"><rect x=\"172\" y=\"144\" width=\"22\" height=\"18\" rx=\"3\" fill=\"url(#nyc_gr)\"/><rect x=\"181.68\" y=\"144\" width=\"2.6399999999999997\" height=\"18\" 
 fill=\"#ff4d6d\"/><rect x=\"172\" y=\"151.2\" width=\"22\" height=\"2.16\" fill=\"#ff4d6d\" opacity=\".9\"/>\n<path d=\"M183.0 144 q-14-14-16-2 q4 8 16 2 q12 6 16-2 q-2-12-16 2z\" fill=\"#ff4d6d\"/><rect x=\"172\" y=\"144\" width=\"22\" height=\"3.2399999999999998\" rx=\"3\" fill=\"#fff\" opacity=\".18\"/></g></svg>`;
-    var skyEl = null, whited = [];
+    var skyEl = null, whited = [], resEl = null, treeEl = null;
     function unwhite(){ for(var i = 0; i < whited.length; i++) whited[i].classList.remove("nywc"); whited = []; }
     function whiten(host, stop){
       // sarlavha matnlarini oq qilish (fon rangi yo'q, matni bor elementlar)
@@ -624,8 +636,10 @@ fill=\"#ff4d6d\"/><rect x=\"172\" y=\"151.2\" width=\"22\" height=\"2.16\" fill=
         var tile = function(l){ return '<div style="width:38px;height:42px;border-radius:12px;background:linear-gradient(180deg,#4a3a63,#2a2050);border:1px solid rgba(255,214,120,.8);text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5)"><b data-nyt style="display:block;font:900 16px/1 system-ui,sans-serif;margin-top:6px;color:#fff">00</b><small style="font:600 8.5px system-ui,sans-serif;color:#ffe7b0">' + l + '</small></div>'; };
         heroEl.innerHTML = '<div style="position:absolute;right:16px;top:0;width:126px;text-align:center;font:900 9.5px system-ui,sans-serif;letter-spacing:.07em;color:#ffe9a8;text-shadow:0 1px 4px rgba(0,0,0,.7)">YANGI YILGACHA</div>'
           + '<div style="position:absolute;right:16px;top:15px;display:flex;gap:5px">' + tile("kun") + tile("soat") + tile("daq") + '</div>'
-          + '<div style="position:absolute;right:-2px;bottom:-14px;width:36%;max-width:150px">' + TREE + '</div>';
+          + '';
         host.insertBefore(heroEl, anchor);
+        anchor.classList.add("nyres"); resEl = anchor;
+        var tw2 = document.createElement("div"); tw2.className = "nytw2"; tw2.setAttribute("aria-hidden", "true"); tw2.style.cssText = "position:absolute;right:-2px;top:-30px;width:106px;z-index:3;pointer-events:none"; tw2.innerHTML = TREE; anchor.appendChild(tw2); treeEl = tw2;
         if(getComputedStyle(host).position === "static") host.style.position = "relative";
         host.style.isolation = "isolate";
         tick(); clearInterval(cdTimer); cdTimer = setInterval(tick, 20000);
@@ -645,6 +659,8 @@ fill=\"#ff4d6d\"/><rect x=\"172\" y=\"151.2\" width=\"22\" height=\"2.16\" fill=
     function removeHero(){
       if(heroEl){ heroEl.remove(); heroEl = null; clearInterval(cdTimer); }
       if(skyEl){ skyEl.remove(); skyEl = null; }
+      if(treeEl){ treeEl.remove(); treeEl = null; }
+      if(resEl){ resEl.classList.remove("nyres"); resEl = null; }
       unwhite();
     }
 
